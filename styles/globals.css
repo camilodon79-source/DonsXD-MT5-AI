@@ -15,6 +15,9 @@
   --red:#ff3b3b;
   --red-soft:rgba(255,59,59,0.12);
   --red-glow:rgba(255,59,59,0.45);
+  --yellow:#f5c542;
+  --yellow-soft:rgba(245,197,66,0.12);
+  --yellow-glow:rgba(245,197,66,0.4);
   --radius-lg:20px;
   --radius-md:14px;
   --radius-sm:10px;
@@ -36,7 +39,6 @@ button, select{ font-family:inherit; }
 .page{ min-height:100vh; padding:22px 16px 40px; }
 .app{ max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
 
-/* ---------- Header ---------- */
 .header{ padding:6px 2px 4px; display:flex; flex-direction:column; gap:4px; animation:fadeIn .4s ease; }
 .brand{ font-size:20px; font-weight:800; letter-spacing:0.02em; }
 .brand-accent{
@@ -45,14 +47,12 @@ button, select{ font-family:inherit; }
 }
 .tagline{ font-size:11.5px; color:var(--text-tertiary); letter-spacing:0.03em; font-family:var(--font-mono); }
 
-/* ---------- Layout ---------- */
 .app-shell{ display:flex; flex-direction:column; gap:16px; }
 .col{ display:flex; flex-direction:column; gap:14px; }
 @media (min-width:860px){
   .app-shell{ display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:18px; }
 }
 
-/* ---------- Cards ---------- */
 .card{
   background:linear-gradient(180deg, var(--surface) 0%, var(--bg-elevated) 140%);
   border:1px solid var(--border);
@@ -65,7 +65,6 @@ button, select{ font-family:inherit; }
   color:var(--text-secondary); margin-bottom:10px;
 }
 
-/* ---------- Select ---------- */
 .select-wrap{ position:relative; }
 select{
   width:100%; appearance:none; -webkit-appearance:none;
@@ -84,7 +83,6 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
 @keyframes shimmer{ 0%{background-position:100% 0;} 100%{background-position:-100% 0;} }
 .error-text{ font-size:12.5px; color:var(--red); }
 
-/* ---------- Timeframe grid ---------- */
 .tf-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
 .tf-btn{
   padding:10px 0; border-radius:10px; border:1px solid var(--border-strong);
@@ -96,7 +94,6 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
 .tf-btn.active{ background:#ffffff; color:#000000; border-color:#ffffff; }
 .tf-btn:disabled{ opacity:.45; cursor:not-allowed; }
 
-/* ---------- Analyze button ---------- */
 .analyze-btn{
   width:100%; padding:16px 0; border-radius:var(--radius-md);
   background:#ffffff; color:#000000; border:none;
@@ -107,7 +104,6 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
 .analyze-btn:active:not(:disabled){ transform:translateY(0); }
 .analyze-btn:disabled{ opacity:.5; cursor:not-allowed; background:var(--surface-alt); color:var(--text-secondary); }
 
-/* ---------- Countdown ---------- */
 .countdown-card{ display:flex; flex-direction:column; align-items:center; gap:10px; }
 .ring-wrap{ position:relative; width:120px; height:120px; }
 .ring-svg{ transform:rotate(-90deg); }
@@ -122,7 +118,6 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
   font-family:var(--font-mono); font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;
 }
 
-/* ---------- Signal card ---------- */
 .signal-card{ display:flex; flex-direction:column; gap:14px; }
 .signal-badge{
   display:flex; align-items:center; justify-content:center; gap:10px;
@@ -131,7 +126,8 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
   animation:badgeIn .3s ease;
 }
 @keyframes badgeIn{ from{opacity:0; transform:scale(.95);} to{opacity:1; transform:scale(1);} }
-.signal-badge.none{ background:var(--surface-alt); border:1px dashed var(--border-strong); color:var(--text-secondary); font-size:14px; }
+.signal-badge.idle{ background:var(--surface-alt); border:1px dashed var(--border-strong); color:var(--text-secondary); font-size:14px; }
+.signal-badge.none{ background:var(--yellow-soft); border:1px solid rgba(245,197,66,.5); color:var(--yellow); box-shadow:0 0 24px -6px var(--yellow-glow); font-size:15px; }
 .signal-badge.buy{ background:var(--green-soft); border:1px solid rgba(25,217,122,.5); color:var(--green); box-shadow:0 0 24px -6px var(--green-glow); }
 .signal-badge.sell{ background:var(--red-soft); border:1px solid rgba(255,59,59,.5); color:var(--red); box-shadow:0 0 24px -6px var(--red-glow); }
 .arrow{ width:20px; height:20px; }
@@ -143,14 +139,21 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
 .signal-item .value{ font-family:var(--font-mono); font-size:14px; font-weight:600; }
 .signal-item .value.buy{ color:var(--green); }
 .signal-item .value.sell{ color:var(--red); }
+.signal-item .value.none{ color:var(--yellow); }
 
-/* ---------- Confidence ---------- */
 .confidence-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
 .confidence-value{ font-family:var(--font-mono); font-size:18px; font-weight:700; }
+.confidence-value.neutral{ color:var(--text-secondary); }
+.confidence-value.low{ color:var(--red); }
+.confidence-value.mid{ color:var(--yellow); }
+.confidence-value.high{ color:var(--green); }
 .bar-track{ height:8px; border-radius:6px; background:var(--surface-alt); border:1px solid var(--border); overflow:hidden; }
-.bar-fill{ height:100%; width:0%; border-radius:6px; background:linear-gradient(90deg,#666,#fff); transition:width .5s cubic-bezier(.4,0,.2,1); }
+.bar-fill{ height:100%; width:0%; border-radius:6px; transition:width .5s cubic-bezier(.4,0,.2,1), background .3s ease; }
+.bar-fill.neutral{ background:linear-gradient(90deg,#666,#999); }
+.bar-fill.low{ background:linear-gradient(90deg,#7a1f1f,var(--red)); }
+.bar-fill.mid{ background:linear-gradient(90deg,#a17d1a,var(--yellow)); }
+.bar-fill.high{ background:linear-gradient(90deg,#127a4d,var(--green)); }
 
-/* ---------- History ---------- */
 .history-list{ display:flex; flex-direction:column; gap:8px; }
 .history-row{
   display:grid; grid-template-columns:44px 1fr auto auto auto auto; align-items:center; gap:8px;
@@ -170,7 +173,6 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
 .h-result.loss{ color:var(--red); }
 .history-empty{ font-size:12.5px; color:var(--text-tertiary); text-align:center; padding:18px 0; }
 
-/* ---------- Footer ---------- */
 .footer-note{ font-size:10.5px; color:var(--text-tertiary); text-align:center; line-height:1.5; padding:6px 8px 0; }
 
 @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
