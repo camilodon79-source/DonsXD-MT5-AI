@@ -1,0 +1,50 @@
+function ArrowUp() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="arrow">
+      <path d="M12 19V5M12 5l-6 6M12 5l6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function ArrowDown() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="arrow">
+      <path d="M12 5v14M12 19l-6-6M12 19l6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export default function SignalCard({ signal, market, timeframe }) {
+  const dir = signal?.signal;
+  return (
+    <div className="card signal-card">
+      <div className="card-label">Active signal</div>
+      <div className={"signal-badge " + (dir === "BUY" ? "buy" : dir === "SELL" ? "sell" : "none")} key={dir || "none"}>
+        {dir === "BUY" && <ArrowUp />}
+        {dir === "SELL" && <ArrowDown />}
+        <span>{dir || "NO SIGNAL"}</span>
+      </div>
+      <div className="signal-grid">
+        <div className="signal-item">
+          <span className="label">Market</span>
+          <span className="value">{signal?.market || market}</span>
+        </div>
+        <div className="signal-item">
+          <span className="label">Timeframe</span>
+          <span className="value">{timeframe.label}</span>
+        </div>
+        <div className="signal-item">
+          <span className="label">Signal</span>
+          <span className={"value " + (dir === "BUY" ? "buy" : dir === "SELL" ? "sell" : "")}>{dir || "--"}</span>
+        </div>
+        <div className="signal-item">
+          <span className="label">Score</span>
+          <span className="value">{signal ? `${signal.score}/100` : "--"}</span>
+        </div>
+        <div className="signal-item wide">
+          <span className="label">Signal time</span>
+          <span className="value">{signal ? new Date(signal.timestamp).toLocaleTimeString() : "--:--:--"}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

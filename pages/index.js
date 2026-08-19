@@ -1,0 +1,178 @@
+import { useEffect, useRef, useState } from "react";
+import Head from "next/head";
+import Header from "../components/Header";
+import MarketSelector from "../components/MarketSelector";
+import TimeframeSelector from "../components/TimeframeSelector";
+import SignalCard from "../components/SignalCard";
+import ConfidenceBar from "../components/ConfidenceBar";
+import Countdown from "../components/Countdown";
+import SignalHistory from "../components/SignalHistory";
+
+const TIMEFRAMES = [
+  { label: "1 MIN", value: "1min", seconds: 60 },
+  { label: "5 MIN", value: "5min", seconds: 300 },
+  { label: "15 MIN", value: "15min", seconds: 900 },
+  { label: "30 MIN", value: "30min", seconds: 1800 },
+  { label: "1 HOUR", value: "1h", seconds: 3600 },
+];
+
+const HISTORY_KEY = "donsxd-mt5-ai-history";
+
+export default function Home() {
+  const [markets, setMarkets] = useState([]);
+  const [marketsLoading, setMarketsLoading] = useState(true);
+  const [marketsError, setMarketsError] = useState(null);
+  const [market, setMarket] = useState("EUR/USD");
+  const [timeframe, setTimeframe] = useState(TIMEFRAMES[1]);
+  const [signal, setSignal] = useState(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [history, setHistory] = useState([]);
+  const countdownRef = useRef(null);
+
+  // Load market list from our own backend (which holds the Twelve Data key).
+  useEffect(() => {
+    fetch("/api/markets")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.markets && data.markets.length) {
+          setMarkets(data.markets);
+          const hasEurUsd = data.markets.some((m) => m.symbol === "EUR/USD");
+          setMarket(hasEurUsd ? "EUR/USD" : data.markets[0].symbol);
+        } else {
+          setMarketsError(data.error || "No markets returned by Twelve Data.");
+        }
+      })
+      .catch((err) => setMarketsError(err.message))
+      .finally(() => setMarketsLoading(false));
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      setHistory(saved);
+    } catch (e) {
+      /* ignore malformed local storage */
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
+  }, [history]);
+
+  useEffect(() => () => clearInterval(countdownRef.current), []);
+
+  async function handleAnalyze() {
+    setAnalyzing(true);
+    setAnalyzeError(null);
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbol: market, interval: timeframe.value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Analysis failed.");
+      setSignal(data);
+      if (data.signal === "BUY" || data.signal === "SELL") {
+        startCountdown(timeframe.seconds, data);
+      }
+    } catch (err) {
+      setAnalyzeError(err.message);
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  function startCountdown(totalSeconds, signalData) {
+    clearInterval(countdownRef.current);
+    let remaining = totalSeconds;
+    setSecondsLeft(remaining);
+    countdownRef.current = setInterval(() => {
+      remaining -= 1;
+      setSecondsLeft(remaining);
+      if (remaining <= 0) {
+        clearInterval(countdownRef.current);
+        verifyResult(signalData);
+      }
+    }, 1000);
+  }
+
+  async function verifyResult(signalData) {
+    const baseEntry = {
+      time: new Date(signalData.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      market: signalData.market,
+      timeframe: timeframe.label,
+      signal: signalData.signal,
+      score: signalData.score,
+    };
+    try {
+      const res = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          symbol: signalData.market,
+          direction: signalData.signal,
+          entryPrice: signalData.entryPrice,
+        }),
+      });
+      const data = await res.json();
+      setHistory((h) => [{ ...baseEntry, result: res.ok ? data.result : "UNKNOWN" }, ...h]);
+    } catch (err) {
+      setHistory((h) => [{ ...baseEntry, result: "UNKNOWN" }, ...h]);
+    } finally {
+      setSignal(null);
+      setSecondsLeft(0);
+    }
+  }
+
+  const locked = analyzing || secondsLeft > 0;
+
+  return (
+    <div className="page">
+      <Head>
+        <title>DONSXD MT5 AI</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </Head>
+
+      <div className="app">
+        <Header />
+        <main className="app-shell">
+          <div className="col">
+            <MarketSelector
+              markets={markets}
+              loading={marketsLoading}
+              error={marketsError}
+              value={market}
+              onChange={setMarket}
+              disabled={locked}
+            />
+            <TimeframeSelector timeframes={TIMEFRAMES} value={timeframe} onChange={setTimeframe} disabled={locked} />
+
+            <button className="analyze-btn" onClick={handleAnalyze} disabled={locked || marketsLoading}>
+              {analyzing ? "ANALYZING…" : secondsLeft > 0 ? "WAITING FOR RESULT" : "ANALYZE MARKET"}
+            </button>
+            {analyzeError && <div className="error-text">{analyzeError}</div>}
+            {secondsLeft > 0 && <Countdown seconds={secondsLeft} total={timeframe.seconds} />}
+          </div>
+
+          <div className="col">
+            <SignalCard signal={signal} market={market} timeframe={timeframe} />
+            <ConfidenceBar score={signal?.score} />
+            <SignalHistory history={history} />
+          </div>
+        </main>
+
+        <footer className="footer-note">
+          Outil d’analyse technique automatisée (tendance, momentum, volatilité, structure, price action,
+          support/résistance). Score heuristique — aucune garantie de résultat. Ne constitue pas un conseil en
+          investissement.
+        </footer>
+      </div>
+    </div>
+  );
+}
