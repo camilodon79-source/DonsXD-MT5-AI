@@ -205,6 +205,70 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
 .gemini-badge.none{ color:var(--yellow); background:var(--yellow-soft); }
 .gemini-badge.unavailable{ color:var(--text-tertiary); background:var(--surface-alt); font-size:10px; font-weight:600; }
 
+/* ---------------- Intro / loading screen ---------------- */
+.intro-screen{
+  position:fixed; inset:0; z-index:9999;
+  background:var(--bg);
+  display:flex; align-items:center; justify-content:center;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  opacity:1; transition:opacity 500ms ease;
+}
+.intro-screen.intro-fadeout{ opacity:0; pointer-events:none; }
+
+.intro-content{
+  --intro-w:clamp(260px, 72vw, 530px);
+  width:100%; max-width:560px;
+  display:flex; flex-direction:column; align-items:center;
+  gap:18px;
+}
+
+.intro-video-wrap{
+  width:var(--intro-w); aspect-ratio:9/16;
+  border-radius:28px; overflow:hidden;
+  background:#050505;
+  border:1px solid var(--border-strong);
+  box-shadow:0 0 0 1px rgba(255,255,255,0.03), 0 0 46px rgba(255,255,255,0.10), 0 18px 60px rgba(0,0,0,0.7);
+}
+.intro-video{ width:100%; height:100%; object-fit:cover; display:block; }
+
+.intro-loading-label{
+  color:var(--text-primary); font-weight:700; font-size:clamp(17px,4.5vw,21px);
+  letter-spacing:.01em;
+}
+
+.intro-progress-track{
+  width:var(--intro-w); height:6px; border-radius:999px;
+  background:var(--surface-alt); overflow:hidden;
+}
+.intro-progress-fill{
+  height:100%; border-radius:999px;
+  background:linear-gradient(90deg,#cfcfcf,#ffffff);
+  transition:width 120ms linear;
+}
+
+.intro-dots{ display:flex; align-items:center; gap:9px; height:8px; }
+.intro-dots span{
+  width:7px; height:7px; border-radius:50%; background:#ffffff; opacity:.25;
+  animation:introDotPulse 1.3s ease-in-out infinite;
+}
+.intro-dots span:nth-child(2){ animation-delay:.2s; }
+.intro-dots span:nth-child(3){ animation-delay:.4s; }
+@keyframes introDotPulse{
+  0%, 80%, 100%{ opacity:.25; transform:scale(.85); }
+  40%{ opacity:1; transform:scale(1); }
+}
+
+.intro-brand{
+  color:var(--text-primary); font-family:var(--font-mono); font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase;
+  font-size:clamp(19px,5.6vw,28px);
+  text-shadow:0 0 18px rgba(255,255,255,.35), 0 0 44px rgba(255,255,255,.14);
+}
+
 .footer-note{ font-size:10.5px; color:var(--text-tertiary); text-align:center; line-height:1.5; padding:6px 8px 0; }
 
 @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
