@@ -167,7 +167,7 @@ export default function Home() {
       </Head>
 
       <div className="app">
-        <Header />
+        <Header active="signals" />
         <main className="app-shell">
           <div className="col">
             <MarketSelector

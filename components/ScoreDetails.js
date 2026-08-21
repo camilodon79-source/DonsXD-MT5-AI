@@ -6,7 +6,14 @@
  */
 function GeminiBadge({ gemini }) {
   if (!gemini || gemini.decision == null) {
-    return <span className="gemini-badge unavailable">Indisponible — signal technique conservé</span>;
+    return (
+      <span className="gemini-badge unavailable">
+        Indisponible — signal technique conservé
+        {gemini?.reason && gemini.reason !== "Not evaluated" && (
+          <span className="gemini-badge-reason"> ({gemini.reason})</span>
+        )}
+      </span>
+    );
   }
   const cls = gemini.decision === "NO_TRADE" ? "none" : gemini.decision.toLowerCase();
   return <span className={"gemini-badge " + cls}>{gemini.decision.replace("_", " ")}</span>;
