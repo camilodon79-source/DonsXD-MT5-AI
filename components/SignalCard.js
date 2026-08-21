@@ -15,7 +15,7 @@ function ArrowDown() {
 
 export default function SignalCard({ signal, market, timeframe }) {
   const dir = signal?.signal;
-  const stateClass = dir === "BUY" ? "buy" : dir === "SELL" ? "sell" : dir === "NO SIGNAL" ? "none" : "idle";
+  const stateClass = dir === "BUY" ? "buy" : dir === "SELL" ? "sell" : dir === "NO TRADE" ? "none" : "idle";
 
   return (
     <div className="card signal-card">
@@ -23,8 +23,9 @@ export default function SignalCard({ signal, market, timeframe }) {
       <div className={"signal-badge " + stateClass} key={stateClass}>
         {dir === "BUY" && <ArrowUp />}
         {dir === "SELL" && <ArrowDown />}
-        <span>{dir || "NO SIGNAL"}</span>
+        <span>{dir || "NO TRADE"}</span>
       </div>
+      {dir === "NO TRADE" && signal?.reason && <div className="no-trade-reason">{signal.reason}</div>}
       <div className="signal-grid">
         <div className="signal-item">
           <span className="label">Market</span>
@@ -36,11 +37,11 @@ export default function SignalCard({ signal, market, timeframe }) {
         </div>
         <div className="signal-item">
           <span className="label">Signal</span>
-          <span className={"value " + (dir === "NO SIGNAL" ? "none" : stateClass)}>{dir || "--"}</span>
+          <span className={"value " + (dir === "NO TRADE" ? "none" : stateClass)}>{dir || "--"}</span>
         </div>
         <div className="signal-item">
-          <span className="label">Score</span>
-          <span className="value">{signal ? `${signal.score}/100` : "--"}</span>
+          <span className="label">Entry price</span>
+          <span className="value">{signal?.entryPrice ?? "--"}</span>
         </div>
         <div className="signal-item wide">
           <span className="label">Signal time</span>

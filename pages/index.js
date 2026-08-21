@@ -4,7 +4,7 @@ import Header from "../components/Header";
 import MarketSelector from "../components/MarketSelector";
 import TimeframeSelector from "../components/TimeframeSelector";
 import SignalCard from "../components/SignalCard";
-import ConfidenceBar from "../components/ConfidenceBar";
+import ScoreDetails from "../components/ScoreDetails";
 import Countdown from "../components/Countdown";
 import SignalHistory from "../components/SignalHistory";
 
@@ -103,7 +103,7 @@ export default function Home() {
       market: signalData.market,
       timeframe: timeframe.label,
       signal: signalData.signal,
-      score: signalData.score,
+      score: signalData.maxScore,
     };
     try {
       const res = await fetch("/api/verify", {
@@ -162,15 +162,15 @@ export default function Home() {
 
           <div className="col">
             <SignalCard signal={signal} market={market} timeframe={timeframe} />
-            <ConfidenceBar score={signal?.score} />
+            <ScoreDetails signal={signal} />
             <SignalHistory history={history} />
           </div>
         </main>
 
         <footer className="footer-note">
-          Outil d’analyse technique automatisée (tendance, momentum, volatilité, structure, price action,
-          support/résistance). Score heuristique — aucune garantie de résultat. Ne constitue pas un conseil en
-          investissement.
+          Outil d’analyse technique automatisée (indicateurs classiques, Smart Money Concepts, zones/niveaux, filtre
+          ADX, confirmation multi-timeframe, validation Gemini). Score heuristique — aucune garantie de résultat. Ne
+          constitue pas un conseil en investissement.
         </footer>
       </div>
     </div>

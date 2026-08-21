@@ -1,15 +1,7 @@
 import { fetchTimeSeries } from "../../lib/twelvedata";
 import { analyzeMarket } from "../../lib/engine";
-
-// If the selected timeframe has a natural higher timeframe, fetch it too
-// for a multi-timeframe confirmation bonus in the engine.
-const HIGHER_TF = {
-  "1min": "15min",
-  "5min": "1h",
-  "15min": "4h",
-  "30min": "4h",
-  "1h": "1day",
-};
+import { HTF_MAP, computeHtfDirection } from "../../lib/htf";
+import { callGeminiValidation } from "../../lib/gemini";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -17,27 +9,74 @@ export default async function handler(req, res) {
   if (!symbol || !interval) return res.status(400).json({ error: "symbol and interval are required" });
 
   try {
-    const candles = await fetchTimeSeries(symbol, interval, 220);
+    // 1-2-3-4-5-6-7: candles -> indicators -> SMC -> zones -> scoring -> ADX filter -> min score
+    const candles = await fetchTimeSeries(symbol, interval, 250);
+    const technical = analyzeMarket(candles);
 
-    let higherTfCandles = null;
-    const higherInterval = HIGHER_TF[interval];
-    if (higherInterval) {
-      try {
-        higherTfCandles = await fetchTimeSeries(symbol, higherInterval, 120);
-      } catch (e) {
-        // Optional confirmation signal only — never fail the whole analysis for this.
-        console.warn("higher timeframe fetch failed:", e.message);
+    let signal = technical.preFilterSignal; // "BUY" | "SELL" | "NO_TRADE"
+    let reason = technical.reason;
+    let htfDirection = null;
+    let gemini = { decision: null, reason: "Not evaluated" };
+
+    // 8: multi-timeframe filter (only relevant if a technical candidate survived the filters above)
+    if (signal === "BUY" || signal === "SELL") {
+      const higherInterval = HTF_MAP[interval];
+      if (higherInterval) {
+        try {
+          // H1 -> H1: no need to re-fetch identical data from Twelve Data.
+          const htfCandles = higherInterval === interval ? candles : await fetchTimeSeries(symbol, higherInterval, 250);
+          htfDirection = computeHtfDirection(htfCandles);
+        } catch (e) {
+          console.warn("HTF fetch failed, skipping HTF filter for this analysis:", e.message);
+        }
+      }
+      if (htfDirection && htfDirection !== signal) {
+        signal = "NO_TRADE";
+        reason = "Contradiction avec la tendance HTF";
       }
     }
 
-    const result = analyzeMarket(candles, { higherTfCandles });
+    // 9: Gemini validation layer (spec section 11) — only called if a candidate is still alive.
+    if (signal === "BUY" || signal === "SELL") {
+      gemini = await callGeminiValidation({
+        market: symbol,
+        timeframe: interval,
+        price: technical.entryPrice,
+        scoreBuy: technical.scoreBuy,
+        scoreSell: technical.scoreSell,
+        candidateDirection: signal,
+        adx: technical.adx,
+        htfDirection,
+        confirmations: technical.confirmations,
+      });
+
+      if (gemini.decision == null) {
+        // Gemini unavailable/erroring: keep the technical result, per spec.
+      } else if (gemini.decision === signal) {
+        // Gemini agrees — keep it.
+      } else {
+        // Gemini disagreed (opposite direction) or said NO_TRADE — block the trade.
+        signal = "NO_TRADE";
+        reason = gemini.decision === "NO_TRADE" ? "Gemini: NO_TRADE" : "Gemini en désaccord avec le moteur technique";
+      }
+    }
+
+    const displaySignal = signal === "NO_TRADE" ? "NO TRADE" : signal; // spec section 14: BUY / SELL / NO TRADE only
 
     return res.status(200).json({
       market: symbol,
       timeframe: interval,
-      signal: result.signal,
-      score: result.score,
-      entryPrice: result.entryPrice,
+      signal: displaySignal,
+      reason: displaySignal === "NO TRADE" ? reason : null,
+      entryPrice: technical.entryPrice,
+      scoreBuy: technical.scoreBuy,
+      scoreSell: technical.scoreSell,
+      maxScore: Math.max(technical.scoreBuy, technical.scoreSell),
+      confirmationsCount: technical.confirmations.length,
+      confirmations: technical.confirmations,
+      adx: technical.adx,
+      htfDirection,
+      gemini: { decision: gemini.decision, reason: gemini.reason },
       timestamp: new Date().toISOString(),
     });
   } catch (err) {

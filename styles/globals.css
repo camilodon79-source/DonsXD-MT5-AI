@@ -173,6 +173,38 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
 .h-result.loss{ color:var(--red); }
 .history-empty{ font-size:12.5px; color:var(--text-tertiary); text-align:center; padding:18px 0; }
 
+.no-trade-reason{
+  margin-top:-6px; font-size:11.5px; color:var(--yellow); text-align:center;
+  font-family:var(--font-mono);
+}
+
+.score-details{ display:flex; flex-direction:column; gap:12px; }
+.score-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.score-col{ display:flex; flex-direction:column; gap:4px; }
+.score-col .label{ font-size:9.5px; letter-spacing:.1em; color:var(--text-tertiary); font-weight:700; text-transform:uppercase; }
+.score-col .value{ font-family:var(--font-mono); font-size:18px; font-weight:700; }
+.score-col .value.buy{ color:var(--green); }
+.score-col .value.sell{ color:var(--red); }
+.bar-track.dual{ display:flex; gap:2px; }
+.bar-track.dual .bar-fill{ border-radius:4px; }
+
+.confirmations-list{ display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.confirmation-chip{
+  font-family:var(--font-mono); font-size:10px; font-weight:600; padding:4px 9px;
+  border-radius:8px; border:1px solid var(--border);
+}
+.confirmation-chip.buy{ color:var(--green); background:var(--green-soft); border-color:rgba(25,217,122,.35); }
+.confirmation-chip.sell{ color:var(--red); background:var(--red-soft); border-color:rgba(255,59,59,.35); }
+
+.gemini-badge{
+  font-family:var(--font-mono); font-size:11px; font-weight:700; padding:3px 9px;
+  border-radius:7px; width:fit-content;
+}
+.gemini-badge.buy{ color:var(--green); background:var(--green-soft); }
+.gemini-badge.sell{ color:var(--red); background:var(--red-soft); }
+.gemini-badge.none{ color:var(--yellow); background:var(--yellow-soft); }
+.gemini-badge.unavailable{ color:var(--text-tertiary); background:var(--surface-alt); font-size:10px; font-weight:600; }
+
 .footer-note{ font-size:10.5px; color:var(--text-tertiary); text-align:center; line-height:1.5; padding:6px 8px 0; }
 
 @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }

@@ -12,7 +12,7 @@ export default function SignalHistory({ history }) {
               <span className="h-market">{h.market}</span>
               <span className="h-tf">{h.timeframe}</span>
               <span className={"h-tag " + (h.signal === "BUY" ? "buy" : "sell")}>{h.signal}</span>
-              <span className="h-score">{h.score}/100</span>
+              <span className="h-score">{h.score} pts</span>
               <span className={"h-result " + (h.result === "WIN" ? "win" : h.result === "LOSS" ? "loss" : "")}>
                 {h.result}
               </span>
