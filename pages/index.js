@@ -30,6 +30,8 @@ export default function Home() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [history, setHistory] = useState([]);
   const countdownRef = useRef(null);
+  const endTimeRef = useRef(null);
+  const pendingSignalRef = useRef(null);
 
   // Load market list from our own backend (which holds the Twelve Data key).
   useEffect(() => {
@@ -61,6 +63,24 @@ export default function Home() {
 
   useEffect(() => () => clearInterval(countdownRef.current), []);
 
+  // Background tabs get throttled or fully paused by mobile browsers, so a
+  // naive "remaining -= 1 every 1000ms" interval drifts or freezes while
+  // the app is backgrounded. Recomputing from a fixed end timestamp the
+  // instant the tab/app comes back to the foreground fixes that.
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") recomputeCountdown();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleVisibility);
+    window.addEventListener("pageshow", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleVisibility);
+      window.removeEventListener("pageshow", handleVisibility);
+    };
+  }, []);
+
   async function handleAnalyze() {
     setAnalyzing(true);
     setAnalyzeError(null);
@@ -83,18 +103,25 @@ export default function Home() {
     }
   }
 
+  function recomputeCountdown() {
+    if (!endTimeRef.current) return;
+    const remaining = Math.max(0, Math.round((endTimeRef.current - Date.now()) / 1000));
+    setSecondsLeft(remaining);
+    if (remaining <= 0) {
+      clearInterval(countdownRef.current);
+      const pending = pendingSignalRef.current;
+      endTimeRef.current = null;
+      pendingSignalRef.current = null;
+      if (pending) verifyResult(pending);
+    }
+  }
+
   function startCountdown(totalSeconds, signalData) {
     clearInterval(countdownRef.current);
-    let remaining = totalSeconds;
-    setSecondsLeft(remaining);
-    countdownRef.current = setInterval(() => {
-      remaining -= 1;
-      setSecondsLeft(remaining);
-      if (remaining <= 0) {
-        clearInterval(countdownRef.current);
-        verifyResult(signalData);
-      }
-    }, 1000);
+    endTimeRef.current = Date.now() + totalSeconds * 1000;
+    pendingSignalRef.current = signalData;
+    recomputeCountdown();
+    countdownRef.current = setInterval(recomputeCountdown, 1000);
   }
 
   async function verifyResult(signalData) {
