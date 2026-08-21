@@ -1,22 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import "../styles/globals.css";
 import IntroScreen from "../components/IntroScreen";
 
-const SESSION_KEY = "donsxd_intro_shown";
-
 export default function App({ Component, pageProps }) {
-  // Default true on both server and first client render (no flag known
-  // yet) so there is no SSR/client markup mismatch. The sessionStorage
-  // check below runs once, client-side only, right after mount.
+  // Always plays on every load/refresh — no sessionStorage skip.
   const [showIntro, setShowIntro] = useState(true);
-
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem(SESSION_KEY) === "1") setShowIntro(false);
-    } catch {
-      // sessionStorage unavailable — just show the intro, harmless.
-    }
-  }, []);
 
   return (
     <>

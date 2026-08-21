@@ -4,7 +4,6 @@ import Head from "next/head";
 const MAX_DURATION_MS = 5000; // hard cap per spec (section 7): never wait longer than this
 const FADE_MS = 500;
 const HOLD_AT_100_MS = 300;
-const SESSION_KEY = "donsxd_intro_shown";
 
 /**
  * App-level intro/loading screen. Renders on top of the app (the main
@@ -36,12 +35,6 @@ export default function IntroScreen({ onDone }) {
       setTimeout(() => {
         setFadingOut(true);
         setTimeout(() => {
-          try {
-            sessionStorage.setItem(SESSION_KEY, "1");
-          } catch {
-            // sessionStorage unavailable (private mode, etc.) — not fatal,
-            // the intro will just replay next time, which is harmless.
-          }
           onDone();
         }, FADE_MS);
       }, HOLD_AT_100_MS);
