@@ -1,4 +1,43 @@
+import { useEffect, useRef, useState } from "react";
+
+const CCY_FLAG = {
+  EUR: "🇪🇺",
+  USD: "🇺🇸",
+  GBP: "🇬🇧",
+  JPY: "🇯🇵",
+  CHF: "🇨🇭",
+  AUD: "🇦🇺",
+  CAD: "🇨🇦",
+  NZD: "🇳🇿",
+};
+const METAL_ICON = { XAU: "🥇", XAG: "🥈" };
+
+function marketIcons(symbol) {
+  const [base, quote] = symbol.split("/");
+  return { left: METAL_ICON[base] || CCY_FLAG[base] || "", right: CCY_FLAG[quote] || "" };
+}
+
 export default function MarketSelector({ markets, loading, error, value, onChange, disabled }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    }
+    function handleKeyDown(e) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const selected = markets.find((m) => m.symbol === value);
+
   return (
     <div className="card">
       <div className="card-label">Market</div>
@@ -7,15 +46,50 @@ export default function MarketSelector({ markets, loading, error, value, onChang
       ) : error ? (
         <div className="error-text">{error}</div>
       ) : (
-        <div className="select-wrap">
-          <select value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled}>
-            {markets.map((m) => (
-              <option key={m.symbol} value={m.symbol}>
-                {m.symbol}
-              </option>
-            ))}
-          </select>
-          <span className="chevron">▾</span>
+        <div className="market-select" ref={rootRef}>
+          <button
+            type="button"
+            className={"market-select-trigger" + (open ? " open" : "")}
+            onClick={() => !disabled && setOpen((o) => !o)}
+            disabled={disabled}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+          >
+            {selected && (
+              <span className="market-flags">
+                {marketIcons(selected.symbol).left} {marketIcons(selected.symbol).right}
+              </span>
+            )}
+            <span className="market-symbol">{selected ? selected.symbol : "Sélectionner un marché"}</span>
+            <span className={"market-chevron" + (open ? " open" : "")}>▾</span>
+          </button>
+
+          <div className={"market-select-panel" + (open ? " open" : "")} role="listbox">
+            <div className="market-select-scroll">
+              {markets.map((m) => {
+                const { left, right } = marketIcons(m.symbol);
+                const isSelected = m.symbol === value;
+                return (
+                  <button
+                    type="button"
+                    key={m.symbol}
+                    role="option"
+                    aria-selected={isSelected}
+                    className={"market-option" + (isSelected ? " selected" : "")}
+                    onClick={() => {
+                      onChange(m.symbol);
+                      setOpen(false);
+                    }}
+                  >
+                    <span className="market-flags">
+                      {left} {right}
+                    </span>
+                    <span className="market-symbol">{m.symbol}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>
