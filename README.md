@@ -147,7 +147,7 @@ Non inclus dans cette V1 pour rester simple à déployer, mais l'architecture
 
 ## Gemini — plan et limites
 
-- `lib/gemini.js` utilise le modèle `gemini-2.5-flash` par défaut (modifiable
+- `lib/gemini.js` utilise le modèle `gemini-3.6-flash` par défaut (modifiable
   sans toucher au code via la variable optionnelle `GEMINI_MODEL`). La
   gamme de modèles Gemini évolue régulièrement ; si l'appel commence à
   renvoyer une erreur 404, vérifie la liste des modèles disponibles sur
