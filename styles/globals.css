@@ -381,6 +381,43 @@ select:disabled{ opacity:.5; cursor:not-allowed; }
 .result-brand-name{ font-size:11.5px; font-weight:700; letter-spacing:.04em; color:var(--text-primary); }
 .result-brand-sub{ font-size:10px; color:var(--text-tertiary); font-weight:500; }
 
+.chart-section-label{
+  font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--text-tertiary); margin-bottom:10px;
+}
+.chart-section-spaced{ margin-top:20px; }
+
+.chart-reasons-list{ list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:7px; }
+.chart-reasons-list li{
+  font-size:12.5px; color:var(--text-secondary); padding-left:16px; position:relative; line-height:1.4;
+}
+.chart-reasons-list li::before{
+  content:"•"; position:absolute; left:0; color:var(--text-tertiary); font-weight:700;
+}
+
+.chart-analyzing{ display:flex; flex-direction:column; align-items:center; gap:18px; padding:32px 0 24px; }
+.chart-scan-logo{ position:relative; width:72px; height:72px; }
+.chart-scan-line{
+  position:absolute; left:-8px; right:-8px; height:2px; border-radius:2px;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent);
+  box-shadow:0 0 10px rgba(255,255,255,.55);
+  animation:chartScanMove 2.2s ease-in-out infinite;
+}
+@keyframes chartScanMove{
+  0%{ top:4%; opacity:0; }
+  12%{ opacity:1; }
+  50%{ top:92%; opacity:1; }
+  62%{ opacity:0; }
+  100%{ top:4%; opacity:0; }
+}
+.chart-analyzing-text{
+  font-family:var(--font-mono); font-size:12px; color:var(--text-secondary); letter-spacing:.02em;
+  min-height:16px; text-align:center;
+}
+@media (prefers-reduced-motion: reduce){
+  .chart-scan-line{ animation:none; opacity:.5; top:50%; }
+}
+
 .footer-brand{ display:flex; align-items:center; justify-content:center; gap:7px; margin-bottom:6px; }
 .footer-brand span{ font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--text-secondary); }
 .footer-brand-sub{ font-weight:500; color:var(--text-tertiary); }

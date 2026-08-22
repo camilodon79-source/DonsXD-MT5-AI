@@ -46,6 +46,7 @@ export default async function handler(req, res) {
       imageQuality: "ok",
       market: result.market,
       timeframeDetected: result.timeframeDetected,
+      priceInfo: result.priceInfo,
       trend: result.trend,
       recommendedTimeframe: result.recommendedTimeframe,
       signal: result.signal,

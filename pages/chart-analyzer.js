@@ -1,15 +1,43 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Header from "../components/Header";
 import Logo from "../components/Logo";
 
 const MAX_FILE_BYTES = 6 * 1024 * 1024; // ~6MB raw file, comfortably under the 8mb API body limit once base64-encoded
 
+const ANALYZE_PHASES = [
+  "Analyse du graphique…",
+  "Détection du marché…",
+  "Analyse de la tendance…",
+  "Vérification des confirmations…",
+  "Finalisation du signal…",
+];
+
 function SignalBadge({ signal }) {
   const cls = signal === "BUY" ? "buy" : signal === "SELL" ? "sell" : "none";
+  const emoji = signal === "BUY" ? "🟢" : signal === "SELL" ? "🔴" : "⚪";
   return (
     <div className={"signal-badge " + cls}>
-      <span>{signal === "NO_TRADE" ? "NO TRADE" : signal}</span>
+      <span>
+        {emoji} {signal === "NO_TRADE" ? "NO TRADE" : signal}
+      </span>
+    </div>
+  );
+}
+
+function AnalyzingState() {
+  const [phase, setPhase] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setPhase((p) => (p + 1) % ANALYZE_PHASES.length), 1400);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="chart-analyzing">
+      <div className="chart-scan-logo">
+        <Logo size={72} />
+        <span className="chart-scan-line" />
+      </div>
+      <div className="chart-analyzing-text">{ANALYZE_PHASES[phase]}</div>
     </div>
   );
 }
@@ -144,7 +172,7 @@ export default function ChartAnalyzer() {
               <div className="card-label">Résultat</div>
 
               {!result && !analyzing && <div className="history-empty">Importe une capture pour lancer l’analyse.</div>}
-              {analyzing && <div className="history-empty">Analyse en cours…</div>}
+              {analyzing && <AnalyzingState />}
 
               {result && result.imageQuality === "insufficient" && (
                 <div className="no-trade-reason chart-quality-msg">{result.qualityMessage}</div>
@@ -160,39 +188,47 @@ export default function ChartAnalyzer() {
                     </div>
                   </div>
 
-                  <SignalBadge signal={result.signal} />
-
+                  {/* 1. Infos du graphique */}
+                  <div className="chart-section-label">Infos du graphique</div>
                   <div className="signal-grid">
                     <div className="signal-item">
                       <span className="label">Marché détecté</span>
-                      <span className="value">{result.market || "Non identifié"}</span>
+                      <span className="value">{result.market || "Non détecté"}</span>
                     </div>
                     <div className="signal-item">
                       <span className="label">Timeframe détecté</span>
-                      <span className="value">{result.timeframeDetected || "Non identifié"}</span>
-                    </div>
-                    <div className="signal-item">
-                      <span className="label">Tendance</span>
-                      <span className="value">{result.trend || "--"}</span>
-                    </div>
-                    <div className="signal-item">
-                      <span className="label">Timeframe conseillé</span>
-                      <span className="value">{result.recommendedTimeframe}</span>
+                      <span className="value">{result.timeframeDetected || "Non détecté"}</span>
                     </div>
                     <div className="signal-item wide">
-                      <span className="label">Confiance</span>
-                      <span className="value">{typeof result.confidence === "number" ? `${result.confidence}%` : "--"}</span>
+                      <span className="label">Prix / infos visibles</span>
+                      <span className="value">{result.priceInfo || "Non détecté"}</span>
                     </div>
                   </div>
 
-                  {result.reasons?.length > 0 && (
-                    <div className="confirmations-list">
-                      {result.reasons.map((r, i) => (
-                        <span key={i} className={"confirmation-chip " + (result.signal === "SELL" ? "sell" : "buy")}>
-                          {r}
-                        </span>
-                      ))}
+                  {/* 2. Signal */}
+                  <div className="chart-section-label chart-section-spaced">Signal</div>
+                  <SignalBadge signal={result.signal} />
+                  <div className="signal-grid">
+                    <div className="signal-item">
+                      <span className="label">Confiance</span>
+                      <span className="value">{typeof result.confidence === "number" ? `${result.confidence}%` : "--"}</span>
                     </div>
+                    <div className="signal-item">
+                      <span className="label">Timeframe conseillé</span>
+                      <span className="value">{result.recommendedTimeframe || "--"}</span>
+                    </div>
+                  </div>
+
+                  {/* 3. Raisons principales */}
+                  {result.reasons?.length > 0 && (
+                    <>
+                      <div className="chart-section-label chart-section-spaced">Raisons principales</div>
+                      <ul className="chart-reasons-list">
+                        {result.reasons.map((r, i) => (
+                          <li key={i}>{r}</li>
+                        ))}
+                      </ul>
+                    </>
                   )}
                 </>
               )}
