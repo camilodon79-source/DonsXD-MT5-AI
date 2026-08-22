@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import Head from "next/head";
 import Header from "../components/Header";
+import Logo from "../components/Logo";
 
 const MAX_FILE_BYTES = 6 * 1024 * 1024; // ~6MB raw file, comfortably under the 8mb API body limit once base64-encoded
 
@@ -110,6 +111,10 @@ export default function ChartAnalyzer() {
 
               {!imageDataUrl && (
                 <label htmlFor="chart-file-input" className="chart-upload-zone">
+                  <span className="dx-watermark" aria-hidden="true">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/logo-dx.png" alt="" />
+                  </span>
                   <span className="chart-upload-icon">＋</span>
                   <span>Importer une image</span>
                 </label>
@@ -147,6 +152,14 @@ export default function ChartAnalyzer() {
 
               {result && result.imageQuality === "ok" && (
                 <>
+                  <div className="result-brand">
+                    <Logo size={22} ring={false} />
+                    <div>
+                      <div className="result-brand-name">DONSXD MT5 AI</div>
+                      <div className="result-brand-sub">Analyse terminée</div>
+                    </div>
+                  </div>
+
                   <SignalBadge signal={result.signal} />
 
                   <div className="signal-grid">
@@ -188,6 +201,12 @@ export default function ChartAnalyzer() {
         </main>
 
         <footer className="footer-note">
+          <div className="footer-brand">
+            <Logo size={20} ring={false} sheen={false} />
+            <span>
+              DONSXD MT5 AI <span className="footer-brand-sub">· AI Trading Analysis</span>
+            </span>
+          </div>
           Chart Analyzer utilise Gemini pour lire visuellement ta capture MT5 (structure, zones, Smart Money
           Concepts). Analyse heuristique basée sur l’image fournie — aucune garantie de résultat. Ne constitue pas un
           conseil en investissement.

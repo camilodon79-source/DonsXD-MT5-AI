@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Header from "../components/Header";
+import Logo from "../components/Logo";
 import MarketSelector from "../components/MarketSelector";
 import TimeframeSelector from "../components/TimeframeSelector";
 import SignalCard from "../components/SignalCard";
@@ -195,6 +196,12 @@ export default function Home() {
         </main>
 
         <footer className="footer-note">
+          <div className="footer-brand">
+            <Logo size={20} ring={false} sheen={false} />
+            <span>
+              DONSXD MT5 AI <span className="footer-brand-sub">· AI Trading Analysis</span>
+            </span>
+          </div>
           Outil d’analyse technique automatisée (indicateurs classiques, Smart Money Concepts, zones/niveaux, filtre
           ADX, confirmation multi-timeframe, validation Gemini). Score heuristique — aucune garantie de résultat. Ne
           constitue pas un conseil en investissement.

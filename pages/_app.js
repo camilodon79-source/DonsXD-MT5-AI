@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Head from "next/head";
 import "../styles/globals.css";
 import IntroScreen from "../components/IntroScreen";
 
@@ -8,6 +9,12 @@ export default function App({ Component, pageProps }) {
 
   return (
     <>
+      <Head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      </Head>
+
       {/* The real app is always mounted — the intro is only an overlay
           on top of it, so hiding it is never a page reload/remount. */}
       <Component {...pageProps} />
