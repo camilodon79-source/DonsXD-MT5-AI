@@ -10,11 +10,11 @@ const CCY_FLAG = {
   CAD: "🇨🇦",
   NZD: "🇳🇿",
 };
-const METAL_ICON = { XAU: "🥇", XAG: "🥈" };
+const METAL_ICON = { XAU: "🥇", XAG: "🥈", BTC: "🟠" };
 
 function marketIcons(symbol) {
   const [base, quote] = symbol.split("/");
-  return { left: METAL_ICON[base] || CCY_FLAG[base] || "", right: CCY_FLAG[quote] || "" };
+  return { left: METAL_ICON[base] || CCY_FLAG[base] || "", right: METAL_ICON[quote] || CCY_FLAG[quote] || "" };
 }
 
 export default function MarketSelector({ markets, loading, error, value, onChange, disabled }) {

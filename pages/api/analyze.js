@@ -1,4 +1,4 @@
-import { fetchTimeSeries } from "../../lib/twelvedata";
+import { fetchCandles } from "../../lib/marketData";
 import { analyzeMarket } from "../../lib/engine";
 import { HTF_MAP, computeHtfDirection } from "../../lib/htf";
 import { callGeminiValidation } from "../../lib/gemini";
@@ -10,7 +10,7 @@ export default async function handler(req, res) {
 
   try {
     // 1-2-3-4-5-6-7: candles -> indicators -> SMC -> zones -> scoring -> ADX filter -> min score
-    const candles = await fetchTimeSeries(symbol, interval, 250);
+    const { candles, source } = await fetchCandles(symbol, interval, 250);
     const technical = analyzeMarket(candles);
 
     let signal = technical.preFilterSignal; // "BUY" | "SELL" | "NO_TRADE"
@@ -23,8 +23,9 @@ export default async function handler(req, res) {
       const higherInterval = HTF_MAP[interval];
       if (higherInterval) {
         try {
-          // H1 -> H1: no need to re-fetch identical data from Twelve Data.
-          const htfCandles = higherInterval === interval ? candles : await fetchTimeSeries(symbol, higherInterval, 250);
+          // H1 -> H1: no need to re-fetch identical data.
+          const htfCandles =
+            higherInterval === interval ? candles : (await fetchCandles(symbol, higherInterval, 250)).candles;
           htfDirection = computeHtfDirection(htfCandles);
         } catch (e) {
           console.warn("HTF fetch failed, skipping HTF filter for this analysis:", e.message);
@@ -69,6 +70,7 @@ export default async function handler(req, res) {
       signal: displaySignal,
       reason: displaySignal === "NO TRADE" ? reason : null,
       entryPrice: technical.entryPrice,
+      dataSource: source, // "exness" | "twelvedata"
       scoreBuy: technical.scoreBuy,
       scoreSell: technical.scoreSell,
       maxScore: Math.max(technical.scoreBuy, technical.scoreSell),

@@ -43,6 +43,12 @@ export default function SignalCard({ signal, market, timeframe }) {
           <span className="label">Entry price</span>
           <span className="value">{signal?.entryPrice ?? "--"}</span>
         </div>
+        <div className="signal-item">
+          <span className="label">Source des données</span>
+          <span className={"value data-source " + (signal?.dataSource || "")}>
+            {signal?.dataSource === "exness" ? "Exness MT5" : signal?.dataSource === "twelvedata" ? "Twelve Data" : "--"}
+          </span>
+        </div>
         <div className="signal-item wide">
           <span className="label">Signal time</span>
           <span className="value">{signal ? new Date(signal.timestamp).toLocaleTimeString() : "--:--:--"}</span>
