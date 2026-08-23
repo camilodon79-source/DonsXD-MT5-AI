@@ -78,6 +78,34 @@ button, select{ font-family:inherit; }
 .ambient-spark:nth-child(7){ top:10%; left:70%; animation:ambientFlicker 10.5s ease-in-out infinite; animation-delay:4s; }
 .ambient-spark:nth-child(8){ top:46%; left:6%; animation:ambientPulse 11s ease-in-out infinite; animation-delay:3.1s; }
 
+/* Wide traveling light beam — sweeps ABOVE the content (unlike the orbs)
+   with mix-blend-mode:screen so it glints across card edges/text as it
+   crosses them, then pauses off-screen most of the cycle. */
+.ambient-beam-layer{
+  position:fixed; inset:0; z-index:2; overflow:hidden; pointer-events:none;
+}
+.ambient-beam{
+  position:absolute; top:-60%; left:0; width:46%; height:220%;
+  background:linear-gradient(100deg,
+    transparent 35%,
+    rgba(255,255,255,.10) 46%,
+    rgba(255,255,255,.30) 50%,
+    rgba(255,255,255,.10) 54%,
+    transparent 65%);
+  transform:rotate(11deg) translateX(-160%);
+  mix-blend-mode:screen;
+  animation:ambientBeamSweep 9s ease-in-out infinite;
+}
+@keyframes ambientBeamSweep{
+  0%{ transform:rotate(11deg) translateX(-160%); }
+  32%{ transform:rotate(11deg) translateX(220%); }
+  100%{ transform:rotate(11deg) translateX(220%); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ambient-beam{ animation:none !important; opacity:0; }
+}
+
 @keyframes ambientPulse{
   0%, 100%{ opacity:0; transform:scale(.6); }
   50%{ opacity:.55; transform:scale(1.4); }
