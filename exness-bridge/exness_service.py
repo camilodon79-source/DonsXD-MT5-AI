@@ -4,6 +4,7 @@ Ce fichier tourne UNIQUEMENT sur le VPS Windows, jamais sur Vercel.
 """
 import MetaTrader5 as mt5
 import pandas as pd
+import time
 
 TIMEFRAME_MAP = {
     "M1": mt5.TIMEFRAME_M1,
@@ -51,9 +52,27 @@ def get_candles(symbol, timeframe_str="M15", count=250):
     if not mt5.symbol_select(symbol, True):
         return None, f"Symbole introuvable ou indisponible chez ce broker : {symbol}"
 
-    rates = mt5.copy_rates_from_pos(symbol, tf, 0, count)
+    # Si c'est la premiere fois qu'on demande ce symbole/timeframe, MT5
+    # peut ne pas avoir encore fini de charger l'historique depuis le
+    # serveur du broker et renvoyer moins de bougies que demande, sans
+    # erreur. On retente quelques fois en laissant le temps a MT5 de
+    # rattraper l'historique avant d'abandonner.
+    rates = None
+    for attempt in range(4):
+        rates = mt5.copy_rates_from_pos(symbol, tf, 0, count)
+        if rates is not None and len(rates) >= count:
+            break
+        time.sleep(1.2)
+
     if rates is None or len(rates) == 0:
         return None, f"Aucune donnee renvoyee par MT5 pour {symbol} ({timeframe_str})"
+
+    if len(rates) < count:
+        print(
+            f"[avertissement] {symbol} {timeframe_str} : seulement {len(rates)}/{count} bougies "
+            "disponibles apres plusieurs tentatives. Ouvre ce graphique manuellement dans MT5 "
+            "et augmente le nombre max. de barres dans Outils > Options > Graphiques."
+        )
 
     df = pd.DataFrame(rates)
     df["time"] = pd.to_datetime(df["time"], unit="s").dt.strftime("%Y-%m-%dT%H:%M:%S")
