@@ -334,6 +334,17 @@ button, select{ font-family:inherit; }
 .bar-track.dual .bar-fill{ border-radius:4px; }
 
 .confirmations-list{ display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+
+.v5-breakdown{ display:flex; flex-direction:column; gap:9px; margin-top:16px; }
+.v5-breakdown-row{
+  padding:10px 12px; border-radius:10px; background:var(--surface-alt);
+  border-left:3px solid var(--border-strong);
+}
+.v5-breakdown-row.ok{ border-left-color:var(--green); }
+.v5-breakdown-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.v5-breakdown-label{ font-size:12px; font-weight:600; color:var(--text-primary); }
+.v5-breakdown-points{ font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--text-secondary); flex-shrink:0; }
+.v5-breakdown-detail{ font-size:11px; color:var(--text-tertiary); margin-top:3px; line-height:1.4; }
 .confirmation-chip{
   font-family:var(--font-mono); font-size:10px; font-weight:600; padding:4px 9px;
   border-radius:8px; border:1px solid var(--border);

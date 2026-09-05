@@ -1,6 +1,6 @@
 import { fetchCandles } from "../../lib/marketData";
 import { analyzeMarket } from "../../lib/engine";
-import { HTF_MAP, computeHtfDirection } from "../../lib/htf";
+import { HTF_MAP } from "../../lib/htf";
 import { callGeminiValidation } from "../../lib/gemini";
 
 export default async function handler(req, res) {
@@ -9,60 +9,52 @@ export default async function handler(req, res) {
   if (!symbol || !interval) return res.status(400).json({ error: "symbol and interval are required" });
 
   try {
-    // 1-2-3-4-5-6-7: candles -> indicators -> SMC -> zones -> scoring -> ADX filter -> min score
+    // V5 needs the higher-timeframe candles DURING scoring itself (criterion 7
+    // is part of the base 100-point score, not a filter applied after), so
+    // both series are fetched up front.
     const { candles, source } = await fetchCandles(symbol, interval, 250);
-    const technical = analyzeMarket(candles);
 
-    let signal = technical.preFilterSignal; // "BUY" | "SELL" | "NO_TRADE"
-    let reason = technical.reason;
-    let htfDirection = null;
-    let gemini = { decision: null, reason: "Not evaluated" };
-
-    // 8: multi-timeframe filter (only relevant if a technical candidate survived the filters above)
-    if (signal === "BUY" || signal === "SELL") {
-      const higherInterval = HTF_MAP[interval];
-      if (higherInterval) {
-        try {
-          // H1 -> H1: no need to re-fetch identical data.
-          const htfCandles =
-            higherInterval === interval ? candles : (await fetchCandles(symbol, higherInterval, 250)).candles;
-          htfDirection = computeHtfDirection(htfCandles);
-        } catch (e) {
-          console.warn("HTF fetch failed, skipping HTF filter for this analysis:", e.message);
-        }
-      }
-      if (htfDirection && htfDirection !== signal) {
-        signal = "NO_TRADE";
-        reason = "Contradiction avec la tendance HTF";
+    let htfCandles = null;
+    const higherInterval = HTF_MAP[interval];
+    if (higherInterval) {
+      try {
+        htfCandles = higherInterval === interval ? candles : (await fetchCandles(symbol, higherInterval, 250)).candles;
+      } catch (e) {
+        console.warn("HTF fetch failed, multi-timeframe criterion will score 0 for this analysis:", e.message);
       }
     }
 
-    // 9: Gemini validation layer (spec section 11) — only called if a candidate is still alive.
+    const technical = analyzeMarket(candles, htfCandles);
+
+    let signal = technical.direction ? technical.direction : "NO_TRADE"; // "BUY" | "SELL" | "NO_TRADE"
+    let reason = technical.reason;
+    let gemini = { decision: null, reason: "Not evaluated" };
+
+    // Validation Gemini -- inchangee dans son role : appelee seulement si le
+    // moteur technique (V5) a produit un signal, jamais un remplacement.
     if (signal === "BUY" || signal === "SELL") {
       gemini = await callGeminiValidation({
         market: symbol,
         timeframe: interval,
         price: technical.entryPrice,
-        scoreBuy: technical.scoreBuy,
-        scoreSell: technical.scoreSell,
         candidateDirection: signal,
-        adx: technical.adx,
-        htfDirection,
-        confirmations: technical.confirmations,
+        tier: technical.tier,
+        score: technical.score,
+        okCount: technical.okCount,
+        breakdown: technical.breakdown,
       });
 
       if (gemini.decision == null) {
-        // Gemini unavailable/erroring: keep the technical result, per spec.
+        // Gemini indisponible/erreur : on garde le signal technique tel quel.
       } else if (gemini.decision === signal) {
-        // Gemini agrees — keep it.
+        // Gemini d'accord -- on garde.
       } else {
-        // Gemini disagreed (opposite direction) or said NO_TRADE — block the trade.
         signal = "NO_TRADE";
-        reason = gemini.decision === "NO_TRADE" ? "Gemini: NO_TRADE" : "Gemini en désaccord avec le moteur technique";
+        reason = gemini.decision === "NO_TRADE" ? "Gemini: NO_TRADE" : "Gemini en desaccord avec le moteur technique";
       }
     }
 
-    const displaySignal = signal === "NO_TRADE" ? "NO TRADE" : signal; // spec section 14: BUY / SELL / NO TRADE only
+    const displaySignal = signal === "NO_TRADE" ? "NO TRADE" : signal;
 
     return res.status(200).json({
       market: symbol,
@@ -71,13 +63,11 @@ export default async function handler(req, res) {
       reason: displaySignal === "NO TRADE" ? reason : null,
       entryPrice: technical.entryPrice,
       dataSource: source, // "exness" | "twelvedata"
-      scoreBuy: technical.scoreBuy,
-      scoreSell: technical.scoreSell,
-      maxScore: Math.max(technical.scoreBuy, technical.scoreSell),
-      confirmationsCount: technical.confirmations.length,
-      confirmations: technical.confirmations,
-      adx: technical.adx,
-      htfDirection,
+      tier: technical.tier, // "fort" | "moyen" | "aucun"
+      score: technical.score, // sur 100
+      okCount: technical.okCount, // criteres confirmes / 7
+      breakdown: technical.breakdown,
+      indicators: technical.indicators,
       gemini: { decision: gemini.decision, reason: gemini.reason },
       timestamp: new Date().toISOString(),
     });

@@ -10,11 +10,17 @@ const CCY_FLAG = {
   CAD: "🇨🇦",
   NZD: "🇳🇿",
 };
-const METAL_ICON = { XAU: "🥇", XAG: "🥈", BTC: "🟠" };
+const CRYPTO_ICON = { BTC: "🟠", ETH: "🔷", LTC: "⚪", XRP: "⚫" };
+const METAL_ICON = { XAU: "🥇", XAG: "🥈" };
+const INDEX_SYMBOLS = new Set(["SPX", "NDX", "DJI"]);
 
 function marketIcons(symbol) {
+  if (INDEX_SYMBOLS.has(symbol)) return { left: "📈", right: "" };
   const [base, quote] = symbol.split("/");
-  return { left: METAL_ICON[base] || CCY_FLAG[base] || "", right: METAL_ICON[quote] || CCY_FLAG[quote] || "" };
+  return {
+    left: METAL_ICON[base] || CRYPTO_ICON[base] || CCY_FLAG[base] || "",
+    right: METAL_ICON[quote] || CRYPTO_ICON[quote] || CCY_FLAG[quote] || "",
+  };
 }
 
 export default function MarketSelector({ markets, loading, error, value, onChange, disabled }) {

@@ -131,7 +131,7 @@ export default function Home() {
       market: signalData.market,
       timeframe: timeframe.label,
       signal: signalData.signal,
-      score: signalData.maxScore,
+      score: signalData.score,
     };
     try {
       const res = await fetch("/api/verify", {

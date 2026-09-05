@@ -1,8 +1,8 @@
 /**
- * Replaces the old "confidence %" bar. Per spec section 15: never turn
- * the score into a fake win-rate like "97.8%". Show the actual
- * confirmations instead — score_buy vs score_sell, ADX, HTF direction,
- * Gemini validation, and the list of indicators that fired.
+ * Barème V5 sur 100 points, 7 critères. Montre le score réel, le
+ * niveau (fort/moyen/aucun), le nombre de critères confirmés, et le
+ * détail de chaque critère -- jamais transformé en fausse promesse de
+ * réussite.
  */
 function GeminiBadge({ gemini }) {
   if (!gemini || gemini.decision == null) {
@@ -19,6 +19,12 @@ function GeminiBadge({ gemini }) {
   return <span className={"gemini-badge " + cls}>{gemini.decision.replace("_", " ")}</span>;
 }
 
+function tierLabel(tier) {
+  if (tier === "fort") return "Signal fort";
+  if (tier === "moyen") return "Signal moyen";
+  return "Aucun signal";
+}
+
 export default function ScoreDetails({ signal }) {
   if (!signal) {
     return (
@@ -29,8 +35,10 @@ export default function ScoreDetails({ signal }) {
     );
   }
 
-  const { scoreBuy = 0, scoreSell = 0, maxScore = 0, confirmationsCount = 0, adx, htfDirection, gemini, confirmations = [] } = signal;
-  const totalForBars = Math.max(scoreBuy + scoreSell, 1);
+  const { tier = "aucun", score = 0, okCount = 0, gemini, breakdown = [], signal: direction } = signal;
+  const tierClass = tier === "fort" ? "buy" : tier === "moyen" ? "" : "sell";
+  const dirClass = direction === "BUY" ? "buy" : direction === "SELL" ? "sell" : "";
+  const dirLabel = direction === "NO TRADE" || !direction ? "--" : direction;
 
   return (
     <div className="card score-details">
@@ -38,51 +46,47 @@ export default function ScoreDetails({ signal }) {
 
       <div className="score-row">
         <div className="score-col">
-          <span className="label">Score BUY</span>
-          <span className="value buy">{scoreBuy}</span>
+          <span className="label">Direction</span>
+          <span className={"value " + dirClass}>{dirLabel}</span>
         </div>
         <div className="score-col">
-          <span className="label">Score SELL</span>
-          <span className="value sell">{scoreSell}</span>
+          <span className="label">Niveau</span>
+          <span className={"value " + tierClass}>{tierLabel(tier)}</span>
         </div>
         <div className="score-col">
-          <span className="label">Max reached</span>
-          <span className="value">{maxScore}</span>
+          <span className="label">Score</span>
+          <span className="value">{score}/100</span>
         </div>
       </div>
 
-      <div className="bar-track dual">
-        <div className="bar-fill high" style={{ width: `${(scoreBuy / totalForBars) * 100}%` }} />
-        <div className="bar-fill low" style={{ width: `${(scoreSell / totalForBars) * 100}%` }} />
+      <div className="score-row" style={{ marginTop: 10 }}>
+        <div className="score-col">
+          <span className="label">Critères confirmés</span>
+          <span className="value">{okCount}/7</span>
+        </div>
+      </div>
+
+      <div className="bar-track">
+        <div className={"bar-fill " + (score > 80 ? "high" : score >= 60 ? "" : "low")} style={{ width: `${Math.min(score, 100)}%` }} />
       </div>
 
       <div className="signal-grid" style={{ marginTop: 14 }}>
-        <div className="signal-item">
-          <span className="label">Confirmations</span>
-          <span className="value">{confirmationsCount}</span>
-        </div>
-        <div className="signal-item">
-          <span className="label">ADX (14)</span>
-          <span className="value">{typeof adx === "number" ? adx.toFixed(1) : "--"}</span>
-        </div>
-        <div className="signal-item">
-          <span className="label">HTF direction</span>
-          <span className={"value " + (htfDirection === "BUY" ? "buy" : htfDirection === "SELL" ? "sell" : "")}>
-            {htfDirection || "n/a"}
-          </span>
-        </div>
-        <div className="signal-item">
+        <div className="signal-item wide">
           <span className="label">Gemini</span>
           <GeminiBadge gemini={gemini} />
         </div>
       </div>
 
-      {confirmations.length > 0 && (
-        <div className="confirmations-list">
-          {confirmations.map((c, i) => (
-            <span key={i} className={"confirmation-chip " + (c.includes("BUY") ? "buy" : "sell")}>
-              {c}
-            </span>
+      {breakdown.length > 0 && (
+        <div className="v5-breakdown">
+          {breakdown.map((b, i) => (
+            <div key={i} className={"v5-breakdown-row" + (b.ok ? " ok" : "")}>
+              <div className="v5-breakdown-head">
+                <span className="v5-breakdown-label">{b.label}</span>
+                <span className="v5-breakdown-points">{b.points}/{b.max}</span>
+              </div>
+              <div className="v5-breakdown-detail">{b.detail}</div>
+            </div>
           ))}
         </div>
       )}
